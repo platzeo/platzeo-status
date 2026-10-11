@@ -1,0 +1,38 @@
+# /etc/systemd/system/platzeo-status.service on netcup1 (185.244.195.75)
+[Unit]
+Description=Platzeo status page (status.platzeo.de)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=platzeo-status
+Group=platzeo-status
+WorkingDirectory=/opt/platzeo-status/current
+EnvironmentFile=/opt/platzeo-status/current/release.env
+EnvironmentFile=-/etc/platzeo-status.env
+Environment=NODE_ENV=production STATUS_DATA_DIR=/var/lib/platzeo-status STATUS_PORT=3080 STATUS_HOST=127.0.0.1 NODE_NO_WARNINGS=1
+ExecStart=/usr/bin/node --max-old-space-size=96 src/server.ts
+Restart=always
+RestartSec=3
+StateDirectory=platzeo-status
+StateDirectoryMode=0750
+MemoryMax=200M
+
+# ping needs CAP_NET_RAW; nothing else is granted.
+AmbientCapabilities=CAP_NET_RAW
+CapabilityBoundingSet=CAP_NET_RAW
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+RestrictNamespaces=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

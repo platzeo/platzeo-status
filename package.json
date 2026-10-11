@@ -1,0 +1,20 @@
+{
+  "name": "platzeo-status",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Status page and monitoring for platzeo.de, served at status.platzeo.de",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/server.ts",
+    "dev": "STATUS_DATA_DIR=.data node --watch src/server.ts",
+    "check": "tsc --noEmit",
+    "test": "node --test \"test/**/*.test.ts\""
+  },
+  "devDependencies": {
+    "@types/node": "^24.3.0",
+    "typescript": "^5.9.2"
+  }
+}

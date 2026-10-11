@@ -1,0 +1,87 @@
+name: Test and deploy
+
+# Every push to master is tested and, when the tests pass, deployed to
+# status.platzeo.de. Notices (notices/*.md) go live the same way.
+# Pull requests are only tested.
+#
+# Needs in the repository settings:
+#   secret   DEPLOY_SSH_KEY      private key of statusdeploy on netcup1
+#   secret   DEPLOY_KNOWN_HOSTS  the server's host key lines (ssh-keyscan)
+#   variable DEPLOY_HOST         185.244.195.75
+#   variable DEPLOY_USER         statusdeploy
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.ref) || 'deploy-status' }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Type check
+        run: npm run check
+      - name: Tests
+        run: npm test
+
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: production
+      url: https://status.platzeo.de
+    env:
+      DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+      REL: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up SSH
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+
+      # No dependencies at runtime: Node 24 runs the TypeScript directly, so
+      # the release is just these folders.
+      - name: Upload the release
+        run: |
+          rsync -az --delete -e "ssh -i $HOME/.ssh/deploy_key" \
+            --include='/src/***' --include='/public/***' --include='/notices/***' \
+            --include='/deploy/***' --include='/package.json' --exclude='*' \
+            ./ "$DEPLOY_USER@$DEPLOY_HOST:/opt/platzeo-status/releases/$REL/"
+
+      - name: Switch to the new release
+        run: ssh -i ~/.ssh/deploy_key "$DEPLOY_USER@$DEPLOY_HOST" "bash /opt/platzeo-status/releases/$REL/deploy/activate.sh $REL"
+
+      - name: Check the public page
+        run: |
+          curl -fsS --retry 5 --retry-delay 2 --retry-all-errors https://status.platzeo.de/healthz | tee /dev/stderr | grep -q "ok $REL"
+          curl -fsS -o /dev/null https://status.platzeo.de/
+
+      - name: Remove the key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

@@ -5,6 +5,9 @@ platzeo.de from outside, stores the results and shows current state,
 response times and 90 days of uptime, and sends an alert when a check goes
 down or comes back.
 
+Part of Platzeo. The overview of all repositories and how they fit together
+is in [platzeo-infra](https://github.com/platzeo/platzeo-infra).
+
 It runs on `netcup1` (185.244.195.75), a VPS at netcup, so it sees the colo
 from where guests see it. The same box runs Uptime Kuma for status.rath.li
 and status.bulwarkmail.org.

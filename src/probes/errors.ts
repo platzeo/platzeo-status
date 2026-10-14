@@ -5,7 +5,7 @@ export function describeError(err: unknown): string {
   switch (code) {
     case "ENOTFOUND":
     case "EAI_AGAIN":
-      return "Der Name lässt sich nicht auflösen (DNS).";
+      return "Der Name kann nicht aufgelöst werden (DNS).";
     case "ECONNREFUSED":
       return "Der Server lehnt die Verbindung ab.";
     case "ECONNRESET":
@@ -13,10 +13,10 @@ export function describeError(err: unknown): string {
       return "Der Server hat die Verbindung abgebrochen.";
     case "EHOSTUNREACH":
     case "ENETUNREACH":
-      return "Der Server ist im Netz nicht erreichbar.";
+      return "Der Server ist nicht erreichbar.";
     case "ETIMEDOUT":
     case "TIMEOUT":
-      return "Keine Antwort innerhalb der Wartezeit.";
+      return "Zeitüberschreitung: keine Antwort.";
     case "CERT_HAS_EXPIRED":
       return "Das TLS-Zertifikat ist abgelaufen.";
     case "ERR_TLS_CERT_ALTNAME_INVALID":

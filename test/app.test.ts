@@ -122,7 +122,7 @@ test("pages, API and static files", async () => {
 
     const detail = await fetch(`${base}/check/website?range=7d`);
     assert.equal(detail.status, 200);
-    assert.match(await detail.text(), /Wohin die Zeit geht/);
+    assert.match(await detail.text(), /Aufteilung der Antwortzeit/);
 
     const api = (await (await fetch(`${base}/api/status`)).json()) as any;
     const website = api.groups.flatMap((g: any) => g.checks).find((c: any) => c.id === "website");

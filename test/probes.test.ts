@@ -111,7 +111,7 @@ test("http: status, validation, slowness and phases", async () => {
 
       const err = await httpProbe({ url: `${base}/err`, expectStatus: [200], slowMs: 1000 });
       assert.equal(err.status, "down");
-      assert.match(err.message, /HTTP 500/);
+      assert.equal(err.message, "HTTP-Status 500, erwartet 200.");
 
       const slow = await httpProbe({ url: `${base}/slow`, expectStatus: [200], slowMs: 50 });
       assert.equal(slow.status, "degraded");
@@ -125,7 +125,7 @@ test("http: a server that never answers times out as down", async () => {
     async (base) => {
       const r = await httpProbe({ url: `${base}/`, expectStatus: [200], slowMs: 1000, timeoutMs: 200 });
       assert.equal(r.status, "down");
-      assert.match(r.message, /Wartezeit/);
+      assert.match(r.message, /Zeitüberschreitung/);
     },
   );
 });

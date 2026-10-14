@@ -21,22 +21,22 @@ export const GROUPS: Group[] = [
   {
     id: "web",
     name: "Website und Buchung",
-    description: "Was Gäste und Restaurants im Browser sehen.",
+    description: "Website, Buchungsseiten und Verwaltungsbereich.",
   },
   {
     id: "api",
     name: "Schnittstellen",
-    description: "Die API, die Anmeldung für Partner-Apps und der Zugang für KI-Assistenten.",
+    description: "Öffentliche API, OAuth-Anmeldung und MCP-Server.",
   },
   {
     id: "mail",
     name: "E-Mail",
-    description: "Der Mailserver, über den Buchungsbestätigungen und Erinnerungen verschickt werden.",
+    description: "Versand von Buchungsbestätigungen und Erinnerungen.",
   },
   {
     id: "network",
     name: "Netzwerk und Zertifikate",
-    description: "Erreichbarkeit der Server, DNS und die Gültigkeit der TLS-Zertifikate.",
+    description: "Erreichbarkeit der Server, DNS und TLS-Zertifikate.",
   },
 ];
 
@@ -49,7 +49,7 @@ function berlinYearMonth(): { year: number; month: number } {
 }
 
 function hasHtml(marker: RegExp, what: string) {
-  return (res: { body: string }) => (marker.test(res.body) ? null : `Die Seite enthält ${what} nicht.`);
+  return (res: { body: string }) => (marker.test(res.body) ? null : `${what} fehlt in der Antwort.`);
 }
 
 export function buildMonitors(env: NodeJS.ProcessEnv = process.env): Monitor[] {
@@ -61,14 +61,14 @@ export function buildMonitors(env: NodeJS.ProcessEnv = process.env): Monitor[] {
       group: "web",
       kind: "http",
       target: "https://www.platzeo.de/",
-      description: "Lädt die Startseite und prüft, dass sie vollständig ausgeliefert wird.",
+      description: "",
       intervalSec: 60,
       run: () =>
         httpProbe({
           url: "https://www.platzeo.de/",
           expectStatus: [200],
           slowMs: 1500,
-          validate: hasHtml(/<title>[^<]*platzeo/i, "den erwarteten Titel"),
+          validate: hasHtml(/<title>[^<]*platzeo/i, "Der Seitentitel"),
         }),
     },
     {
@@ -77,7 +77,7 @@ export function buildMonitors(env: NodeJS.ProcessEnv = process.env): Monitor[] {
       group: "web",
       kind: "http",
       target: "https://platzeo.de/",
-      description: "Wer platzeo.de ohne www aufruft, muss auf www.platzeo.de weitergeleitet werden.",
+      description: "Weiterleitung von platzeo.de auf www.platzeo.de.",
       intervalSec: 120,
       run: () =>
         httpProbe({
@@ -96,23 +96,23 @@ export function buildMonitors(env: NodeJS.ProcessEnv = process.env): Monitor[] {
       group: "web",
       kind: "http",
       target: "https://www.platzeo.de/api/health",
-      description: "Fragt den App-Server, ob er läuft und eine Abfrage an die Datenbank beantworten kann.",
+      description: "Zustand des App-Servers und Verbindung zur Datenbank.",
       intervalSec: 30,
       run: () =>
         httpProbe({
           url: "https://www.platzeo.de/api/health",
           expectStatus: [200],
           slowMs: 800,
-          validate: (res) => ((json(res.body) as { ok?: unknown } | null)?.ok === true ? null : "Die Datenbank antwortet nicht."),
+          validate: (res) => ((json(res.body) as { ok?: unknown } | null)?.ok === true ? null : "Keine Antwort von der Datenbank."),
         }),
     },
     {
       id: "booking-page",
-      name: "Buchungsseiten der Restaurants",
+      name: "Buchungsseiten",
       group: "web",
       kind: "http",
       target: `https://${DEMO}.platzeo.de/`,
-      description: "Lädt die Buchungsseite unseres Demo-Restaurants über seine eigene Subdomain.",
+      description: "Buchungsseite des Demo-Restaurants unter seiner Subdomain.",
       intervalSec: 60,
       run: () =>
         httpProbe({
@@ -128,7 +128,7 @@ export function buildMonitors(env: NodeJS.ProcessEnv = process.env): Monitor[] {
       group: "web",
       kind: "http",
       target: `https://${DEMO}.platzeo.de/embed`,
-      description: "Lädt das Widget, das Restaurants in ihre eigene Website einbetten.",
+      description: "Widget zur Einbindung in Restaurant-Websites.",
       intervalSec: 60,
       run: () =>
         httpProbe({
@@ -140,11 +140,11 @@ export function buildMonitors(env: NodeJS.ProcessEnv = process.env): Monitor[] {
     },
     {
       id: "availability",
-      name: "Freie Tische abfragen",
+      name: "Verfügbarkeitsabfrage",
       group: "web",
       kind: "http",
       target: `https://www.platzeo.de/api/booking/${DEMO}/availability`,
-      description: "Berechnet die buchbaren Tage des laufenden Monats für zwei Personen, so wie es die Buchungsseite tut.",
+      description: "Buchbare Tage des laufenden Monats für zwei Personen, wie sie die Buchungsseite abfragt.",
       intervalSec: 60,
       run: () =>
         httpProbe({
@@ -157,18 +157,18 @@ export function buildMonitors(env: NodeJS.ProcessEnv = process.env): Monitor[] {
           validate: (res) =>
             Array.isArray((json(res.body) as { availableDays?: unknown } | null)?.availableDays)
               ? null
-              : "Die Antwort enthält keine Liste freier Tage.",
+              : "Die Antwort enthält keine verfügbaren Tage.",
         }),
     },
     {
       id: "login",
-      name: "Anmeldung für Restaurants",
+      name: "Anmeldung",
       group: "web",
       kind: "http",
       target: "https://www.platzeo.de/login",
-      description: "Lädt die Anmeldeseite des Verwaltungsbereichs.",
+      description: "Anmeldeseite des Verwaltungsbereichs.",
       intervalSec: 120,
-      run: () => httpProbe({ url: "https://www.platzeo.de/login", expectStatus: [200], slowMs: 1500, validate: hasHtml(/<form|<input/i, "das Anmeldeformular") }),
+      run: () => httpProbe({ url: "https://www.platzeo.de/login", expectStatus: [200], slowMs: 1500, validate: hasHtml(/<form|<input/i, "Das Anmeldeformular") }),
     },
     {
       id: "support",
@@ -178,14 +178,14 @@ export function buildMonitors(env: NodeJS.ProcessEnv = process.env): Monitor[] {
       target: "https://support.platzeo.de/?login=password",
       // "/" sends a browser on to the sign-in with the Platzeo account (302);
       // this address skips that and loads Zammad itself.
-      description: "Lädt das Support-System (Zammad) mit dem Platzeo-Design.",
+      description: "Support-System unter support.platzeo.de.",
       intervalSec: 300,
       run: () =>
         httpProbe({
           url: "https://support.platzeo.de/?login=password",
           expectStatus: [200],
           slowMs: 2000,
-          validate: hasHtml(/\/assets\/platzeo\/theme\.css/, "das Platzeo-Design"),
+          validate: hasHtml(/\/assets\/platzeo\/theme\.css/, "Das Platzeo-Design"),
         }),
     },
 
@@ -196,14 +196,14 @@ export function buildMonitors(env: NodeJS.ProcessEnv = process.env): Monitor[] {
       group: "api",
       kind: "http",
       target: "https://www.platzeo.de/api/v1/restaurants",
-      description: "Ruft die API ohne Schlüssel auf. Die richtige Antwort ist eine Ablehnung mit 401: Dann laufen API und Schlüsselprüfung.",
+      description: "Aufruf ohne API-Schlüssel. Erwartet wird eine Ablehnung mit HTTP 401.",
       intervalSec: 60,
       run: () =>
         httpProbe({
           url: "https://www.platzeo.de/api/v1/restaurants",
           expectStatus: [401],
           slowMs: 1000,
-          validate: (res) => ((json(res.body) as { code?: unknown } | null)?.code ? null : "Die API antwortet nicht mit JSON."),
+          validate: (res) => ((json(res.body) as { code?: unknown } | null)?.code ? null : "Die Antwort ist kein JSON."),
         }),
     },
     {
@@ -212,7 +212,7 @@ export function buildMonitors(env: NodeJS.ProcessEnv = process.env): Monitor[] {
       group: "api",
       kind: "http",
       target: "https://oauth.platzeo.de/.well-known/oauth-authorization-server",
-      description: "Liest die Beschreibung des OAuth-Servers, über den sich Partner-Apps und KI-Assistenten anmelden.",
+      description: "Metadaten des OAuth-Servers für Partner-Apps und KI-Assistenten.",
       intervalSec: 120,
       run: () =>
         httpProbe({
@@ -222,16 +222,16 @@ export function buildMonitors(env: NodeJS.ProcessEnv = process.env): Monitor[] {
           validate: (res) =>
             (json(res.body) as { issuer?: unknown } | null)?.issuer === "https://oauth.platzeo.de"
               ? null
-              : "Die OAuth-Beschreibung ist unvollständig.",
+              : "Die OAuth-Metadaten sind unvollständig.",
         }),
     },
     {
       id: "mcp",
-      name: "MCP-Server für KI-Assistenten",
+      name: "MCP-Server",
       group: "api",
       kind: "http",
       target: "https://mcp.platzeo.de/",
-      description: "Schickt eine MCP-Anfrage ohne Anmeldung. Der Server muss sie mit 401 ablehnen und auf den OAuth-Server verweisen.",
+      description: "MCP-Anfrage ohne Anmeldung. Erwartet wird HTTP 401 mit Verweis auf den OAuth-Server.",
       intervalSec: 120,
       run: () =>
         httpProbe({
@@ -244,7 +244,7 @@ export function buildMonitors(env: NodeJS.ProcessEnv = process.env): Monitor[] {
           validate: (res) =>
             /resource_metadata=/.test(String(res.headers["www-authenticate"] ?? ""))
               ? null
-              : "Der MCP-Server verweist nicht auf die Anmeldung.",
+              : "Kein Verweis auf den OAuth-Server.",
         }),
     },
 
@@ -255,7 +255,7 @@ export function buildMonitors(env: NodeJS.ProcessEnv = process.env): Monitor[] {
       group: "mail",
       kind: "tls",
       target: "mail.rath.li:993",
-      description: "Baut eine verschlüsselte Verbindung zum Mailserver auf und wartet auf seine Begrüßung.",
+      description: "Verschlüsselte IMAP-Verbindung zum Mailserver.",
       intervalSec: 120,
       run: () =>
         tlsProbe({ host: "mail.rath.li", port: 993, greeting: /^\* OK/, warnDays: 14, failDays: 3, slowMs: 1500 }),
@@ -266,7 +266,7 @@ export function buildMonitors(env: NodeJS.ProcessEnv = process.env): Monitor[] {
       group: "mail",
       kind: "dns",
       target: "MX platzeo.de",
-      description: "Fragt die Nameserver, wohin E-Mails an @platzeo.de zugestellt werden.",
+      description: "MX-Eintrag von platzeo.de.",
       intervalSec: 300,
       run: () =>
         dnsProbe({
@@ -279,31 +279,31 @@ export function buildMonitors(env: NodeJS.ProcessEnv = process.env): Monitor[] {
     // Netzwerk und Zertifikate
     {
       id: "ping-web-v4",
-      name: "Server über IPv4",
+      name: "Webserver (IPv4)",
       group: "network",
       kind: "ping",
       target: WEB_V4,
-      description: "Schickt fünf Pings an den Server von platzeo.de und misst Laufzeit, Schwankung und Verlust.",
+      description: "Fünf Pings an den Webserver: Laufzeit, Schwankung und Paketverlust.",
       intervalSec: 60,
       run: () => pingProbe({ host: WEB_V4, family: 4, slowMs: 60 }),
     },
     {
       id: "ping-web-v6",
-      name: "Server über IPv6",
+      name: "Webserver (IPv6)",
       group: "network",
       kind: "ping",
       target: WEB_V6,
-      description: "Dasselbe über IPv6, das viele Mobilfunknetze bevorzugen.",
+      description: "Fünf Pings an den Webserver über IPv6: Laufzeit, Schwankung und Paketverlust.",
       intervalSec: 60,
       run: () => pingProbe({ host: WEB_V6, family: 6, slowMs: 60 }),
     },
     {
       id: "ping-mail",
-      name: "Mailserver über IPv4",
+      name: "Mailserver (IPv4)",
       group: "network",
       kind: "ping",
       target: MAIL_V4,
-      description: "Schickt fünf Pings an den Mailserver.",
+      description: "Fünf Pings an den Mailserver: Laufzeit, Schwankung und Paketverlust.",
       intervalSec: 60,
       run: () => pingProbe({ host: MAIL_V4, family: 4, slowMs: 60 }),
     },
@@ -313,7 +313,7 @@ export function buildMonitors(env: NodeJS.ProcessEnv = process.env): Monitor[] {
       group: "network",
       kind: "dns",
       target: "ns.inwx.de, ns2.inwx.de, ns3.inwx.eu",
-      description: "Fragt alle drei Nameserver nach platzeo.de, www.platzeo.de und einer Restaurant-Subdomain und vergleicht die Adressen.",
+      description: "Einträge für platzeo.de, www.platzeo.de und eine Restaurant-Subdomain bei allen drei Nameservern.",
       intervalSec: 120,
       run: () =>
         dnsProbe({
@@ -329,11 +329,11 @@ export function buildMonitors(env: NodeJS.ProcessEnv = process.env): Monitor[] {
     },
     {
       id: "cert-main",
-      name: "Zertifikat der Restaurant-Subdomains",
+      name: "Zertifikat platzeo.de",
       group: "network",
       kind: "tls",
       target: "platzeo.de:443",
-      description: "Prüft das Zertifikat für platzeo.de, die Restaurant-Subdomains, oauth und mcp: gültig, vertrauenswürdig und mehr als drei Wochen Restlaufzeit.",
+      description: "Zertifikat für platzeo.de, die Restaurant-Subdomains, oauth und mcp.",
       intervalSec: 900,
       run: () =>
         tlsProbe({
@@ -347,21 +347,21 @@ export function buildMonitors(env: NodeJS.ProcessEnv = process.env): Monitor[] {
     },
     {
       id: "cert-www",
-      name: "Zertifikat von www.platzeo.de",
+      name: "Zertifikat www.platzeo.de",
       group: "network",
       kind: "tls",
       target: "www.platzeo.de:443",
-      description: "Prüft das Zertifikat der Hauptseite: gültig, vertrauenswürdig und mehr als drei Wochen Restlaufzeit.",
+      description: "Zertifikat der Website.",
       intervalSec: 900,
       run: () => tlsProbe({ host: "www.platzeo.de", port: 443, warnDays: 21, failDays: 7, slowMs: 1000 }),
     },
     {
       id: "cert-support",
-      name: "Zertifikat von support.platzeo.de",
+      name: "Zertifikat support.platzeo.de",
       group: "network",
       kind: "tls",
       target: "support.platzeo.de:443",
-      description: "Prüft das Zertifikat des Support-Systems: gültig, vertrauenswürdig und mehr als drei Wochen Restlaufzeit.",
+      description: "Zertifikat des Support-Systems.",
       intervalSec: 900,
       run: () => tlsProbe({ host: "support.platzeo.de", port: 443, warnDays: 21, failDays: 7, slowMs: 1000 }),
     },
@@ -376,11 +376,11 @@ export function buildMonitors(env: NodeJS.ProcessEnv = process.env): Monitor[] {
     const auth = `Basic ${Buffer.from(`${user}:${password}`).toString("base64")}`;
     monitors.splice(monitors.findIndex((m) => m.id === "dns-mx"), 0, {
       id: "mail-account",
-      name: "Absender-Konto für Buchungsmails",
+      name: "Absenderkonto",
       group: "mail",
       kind: "jmap",
       target: "https://mail.rath.li/jmap/session",
-      description: "Meldet sich mit dem Konto an, das Bestätigungen und Erinnerungen verschickt, und prüft, dass es senden darf.",
+      description: "Anmeldung und Sendeberechtigung des Kontos, das Buchungsmails versendet.",
       intervalSec: 300,
       run: () =>
         httpProbe({

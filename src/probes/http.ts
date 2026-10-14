@@ -153,7 +153,7 @@ export async function httpProbe(opts: HttpProbeOptions): Promise<CheckResult> {
     return {
       status: "down",
       latencyMs: raw.total,
-      message: `Antwort mit HTTP ${raw.res.status} statt ${opts.expectStatus.join(" oder ")}.`,
+      message: `HTTP-Status ${raw.res.status}, erwartet ${opts.expectStatus.join(" oder ")}.`,
       detail,
     };
   }
@@ -163,7 +163,7 @@ export async function httpProbe(opts: HttpProbeOptions): Promise<CheckResult> {
     return {
       status: "degraded",
       latencyMs: raw.total,
-      message: `Langsam: ${Math.round(raw.total)} ms (normal unter ${opts.slowMs} ms).`,
+      message: `Antwortzeit ${Math.round(raw.total)} ms, üblich sind unter ${opts.slowMs} ms.`,
       detail,
     };
   }

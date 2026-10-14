@@ -59,14 +59,14 @@ export function composeAlert(events: AlertEvent[]): { subject: string; text: str
   const up = events.filter((e) => e.kind === "recovered");
   const subject =
     down.length && up.length
-      ? `Platzeo: ${down.length} gestört, ${up.length} wieder in Ordnung`
+      ? `Platzeo: ${down.length} gestört, ${up.length} behoben`
       : down.length
         ? `Platzeo gestört: ${down.map((e) => e.monitorName).join(", ")}`
-        : `Platzeo wieder in Ordnung: ${up.map((e) => e.monitorName).join(", ")}`;
+        : `Platzeo behoben: ${up.map((e) => e.monitorName).join(", ")}`;
   const lines = events.map((e) =>
     e.kind === "down"
       ? `GESTÖRT  ${e.monitorName} seit ${clock.format(e.at)}\n         ${e.message}\n         ${e.url}`
-      : `OK       ${e.monitorName} um ${clock.format(e.at)} nach ${formatDuration(e.durationSec ?? 0)}\n         ${e.url}`,
+      : `BEHOBEN  ${e.monitorName} um ${clock.format(e.at)}, Ausfalldauer ${formatDuration(e.durationSec ?? 0)}\n         ${e.url}`,
   );
   return { subject, text: `${lines.join("\n\n")}\n\nhttps://status.platzeo.de\n` };
 }

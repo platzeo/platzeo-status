@@ -45,20 +45,20 @@ function runPing(opts: PingOptions): Promise<string> {
 }
 
 export function pingResult(stats: PingStats | null, slowMs: number): CheckResult {
-  if (!stats) return { status: "down", latencyMs: null, message: "Ping ließ sich nicht ausführen.", detail: {} };
+  if (!stats) return { status: "down", latencyMs: null, message: "Ping konnte nicht ausgeführt werden.", detail: {} };
   const loss = stats.sent ? Math.round(((stats.sent - stats.received) / stats.sent) * 100) : 100;
   const detail = { ...stats, loss };
   if (stats.received === 0) {
-    return { status: "down", latencyMs: null, message: "Keine Antwort auf Ping (100 % Verlust).", detail };
+    return { status: "down", latencyMs: null, message: "Keine Antwort auf Ping (100 % Paketverlust).", detail };
   }
   if (loss > 0) {
-    return { status: "degraded", latencyMs: stats.avg, message: `${loss} % der Pakete gingen verloren.`, detail };
+    return { status: "degraded", latencyMs: stats.avg, message: `Paketverlust ${loss} %.`, detail };
   }
   if (stats.avg !== null && stats.avg > slowMs) {
     return {
       status: "degraded",
       latencyMs: stats.avg,
-      message: `Hohe Laufzeit: ${stats.avg.toFixed(1)} ms (normal unter ${slowMs} ms).`,
+      message: `Laufzeit ${stats.avg.toFixed(1)} ms, üblich sind unter ${slowMs} ms.`,
       detail,
     };
   }

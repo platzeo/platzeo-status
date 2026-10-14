@@ -3,7 +3,7 @@ import type { Status } from "../types.ts";
 import { esc, fmt, html, raw, type Html } from "./html.ts";
 
 export const STATUS_LABEL: Record<Status | "unknown" | "none", string> = {
-  up: "Läuft",
+  up: "In Betrieb",
   degraded: "Eingeschränkt",
   down: "Gestört",
   unknown: "Keine Daten",
@@ -32,7 +32,7 @@ function dayTip(b: DayBar): string {
   if (b.status === "none") return `${date}\nKeine Messungen`;
   const lines = [date, `Verfügbar: ${fmt.pct(b.uptime)}`];
   if (b.downSec > 0) lines.push(`Ausfall: etwa ${fmt.duration(b.downSec)}`);
-  else if (b.status === "degraded") lines.push("Zeitweise langsam");
+  else if (b.status === "degraded") lines.push("Zeitweise eingeschränkt");
   if (b.latAvg !== null) lines.push(`Mittlere Antwortzeit: ${fmt.ms(b.latAvg)}`);
   return lines.join("\n");
 }
@@ -176,7 +176,7 @@ export function latencyChart(points: LatencyPoint[], from: number, to: number, o
     <span class="cross" hidden></span><span class="dot" hidden></span>
   </div>
   <div class="chart-x" aria-hidden="true">${xTicks(from, to).map((t) => html`<span style="left:${f(x(t.ts) / 10)}%">${t.label}</span>`)}</div>
-  ${failures.length ? html`<figcaption class="muted"><span class="fail-key" aria-hidden="true"></span>Rote Striche an der Grundlinie: fehlgeschlagene Prüfungen (${failures.length})</figcaption>` : ""}
+  ${failures.length ? html`<figcaption class="muted"><span class="fail-key" aria-hidden="true"></span>Rote Markierungen: fehlgeschlagene Prüfungen (${failures.length})</figcaption>` : ""}
 </figure>`;
 }
 
@@ -189,11 +189,11 @@ export interface Phases {
 }
 
 export const PHASE_LABELS: [keyof Phases, string, string][] = [
-  ["dns", "DNS", "Name in Adresse auflösen"],
-  ["connect", "Verbindung", "TCP-Verbindung aufbauen"],
-  ["tls", "TLS", "Verschlüsselung aushandeln"],
-  ["server", "Server", "bis das erste Byte der Antwort kommt"],
-  ["transfer", "Übertragung", "Rest der Antwort laden"],
+  ["dns", "DNS", "Namensauflösung"],
+  ["connect", "Verbindung", "TCP-Verbindungsaufbau"],
+  ["tls", "TLS", "Verschlüsselung"],
+  ["server", "Server", "Zeit bis zum ersten Byte"],
+  ["transfer", "Übertragung", "Rest der Antwort"],
 ];
 
 /** Stacked bar of where a request's time goes, with the numbers beside it. */
@@ -205,7 +205,7 @@ export function phaseChart(avg: Phases, last: Phases | null): Html {
     avg[k] > 0 ? html`<span class="ph ph-${i + 1}" style="flex-grow:${avg[k].toFixed(2)}" data-tip="${`${label}: ${fmt.ms(avg[k])}`}"></span>` : "",
   )}</div>
   <table class="phase-table">
-    <thead><tr><th scope="col">Abschnitt</th><th scope="col" class="num">Mittel 24 h</th><th scope="col" class="num">Letzte Prüfung</th></tr></thead>
+    <thead><tr><th scope="col">Phase</th><th scope="col" class="num">Mittelwert 24 h</th><th scope="col" class="num">Letzte Prüfung</th></tr></thead>
     <tbody>${PHASE_LABELS.map(
       ([k, label, hint], i) => html`<tr>
         <th scope="row"><span class="swatch ph-${i + 1}" aria-hidden="true"></span>${label} <span class="muted">${hint}</span></th>

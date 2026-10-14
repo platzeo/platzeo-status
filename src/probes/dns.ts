@@ -69,7 +69,7 @@ export function dnsResult(answers: DnsAnswer[], queries: DnsQuery[], slowMs: num
   const avg = times.length ? Math.round((times.reduce((s, x) => s + x, 0) / times.length) * 10) / 10 : null;
   const detail = { answers };
   if (wrong.length === answers.length) {
-    return { status: "down", latencyMs: avg, message: "Kein Nameserver liefert die richtigen Adressen.", detail };
+    return { status: "down", latencyMs: avg, message: "Kein Nameserver liefert die erwarteten Einträge.", detail };
   }
   if (wrong.length > 0) {
     const first = wrong[0]!;
@@ -77,12 +77,12 @@ export function dnsResult(answers: DnsAnswer[], queries: DnsQuery[], slowMs: num
     return {
       status: "degraded",
       latencyMs: avg,
-      message: `${wrong.length} von ${answers.length} Abfragen falsch, z. B. ${first.name} bei ${first.server}: ${what}`,
+      message: `${wrong.length} von ${answers.length} Abfragen mit falschem Ergebnis, z. B. ${first.name} bei ${first.server}: ${what}`,
       detail,
     };
   }
   if (avg !== null && avg > slowMs) {
-    return { status: "degraded", latencyMs: avg, message: `Nameserver antworten langsam (${avg} ms).`, detail };
+    return { status: "degraded", latencyMs: avg, message: `Nameserver antworten verzögert (${avg} ms).`, detail };
   }
   return { status: "up", latencyMs: avg, message: "", detail };
 }

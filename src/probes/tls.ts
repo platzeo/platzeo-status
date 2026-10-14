@@ -99,10 +99,10 @@ export function tlsResult(h: Handshake, opts: TlsOptions, now = Date.now()): Che
   };
   const missing = (opts.names ?? [opts.host]).filter((n) => !certCovers(h.altNames, n));
   if (missing.length) {
-    return { status: "down", latencyMs: latency, message: `Zertifikat deckt ${missing.join(", ")} nicht ab.`, detail };
+    return { status: "down", latencyMs: latency, message: `Zertifikat gilt nicht für ${missing.join(", ")}.`, detail };
   }
   if (opts.greeting && !(h.greeting && opts.greeting.test(h.greeting))) {
-    return { status: "down", latencyMs: latency, message: "Der Server meldet sich nicht wie erwartet.", detail };
+    return { status: "down", latencyMs: latency, message: "Unerwartete Serverbegrüßung.", detail };
   }
   if (daysLeft < opts.failDays) {
     return { status: "down", latencyMs: latency, message: `Zertifikat läuft in ${daysLeft} Tagen ab.`, detail };

@@ -8,11 +8,11 @@ import { fmt, html, type Html } from "./html.ts";
 import { markdown } from "./markdown.ts";
 
 const KIND_LABEL: Record<MonitorKind, string> = {
-  http: "HTTPS-Abruf",
-  ping: "Ping",
-  dns: "DNS-Abfrage",
-  tls: "TLS-Verbindung",
-  jmap: "Anmeldung per JMAP",
+  http: "HTTPS-Abruf von",
+  ping: "Ping an",
+  dns: "DNS-Abfrage für",
+  tls: "TLS-Verbindung zu",
+  jmap: "JMAP-Anmeldung bei",
 };
 
 const LATENCY_LABEL: Record<MonitorKind, string> = {
@@ -61,13 +61,13 @@ ${body}
 </main>
 <footer class="site-footer">
   <div>
-    <h2>So prüfen wir</h2>
-    <p>Die Prüfungen laufen auf einem eigenen Server bei einem anderen Anbieter, außerhalb des Rechenzentrums von platzeo.de. So sehen wir dasselbe wie Gäste und Restaurants. Schlägt eine Prüfung fehl, wiederholen wir sie nach fünf Sekunden; erst dann gilt sie als Ausfall.</p>
-    <p>Langsam heißt: Die Antwort kam, aber deutlich später als sonst. Verfügbarkeit zählt jede Prüfung, die eine richtige Antwort bekam, auch eine langsame.</p>
+    <h2>Messverfahren</h2>
+    <p>Die Prüfungen laufen auf einem separaten Server außerhalb des Rechenzentrums von Platzeo und messen die Erreichbarkeit so, wie Gäste und Restaurants sie erleben. Eine fehlgeschlagene Prüfung wird nach fünf Sekunden wiederholt und erst dann als Ausfall gewertet.</p>
+    <p>Eingeschränkt bedeutet, dass der Dienst korrekt, aber deutlich langsamer als üblich antwortet. In die Verfügbarkeit gehen alle korrekten Antworten ein, auch langsame.</p>
   </div>
   <div>
-    <h2>Fragen</h2>
-    <p>Etwas funktioniert nicht, obwohl hier alles läuft? Schreiben Sie uns an <a href="mailto:support@platzeo.de">support@platzeo.de</a>.</p>
+    <h2>Kontakt</h2>
+    <p>Ein Problem, das hier nicht angezeigt wird? Schreiben Sie an <a href="mailto:support@platzeo.de">support@platzeo.de</a> oder rufen Sie an unter <a href="tel:+4951219570705">+49 5121 9570705</a>.</p>
     <p class="footer-links"><a href="/api/status">Daten als JSON</a><a href="/feed.xml">Störungen als Feed</a><a href="https://www.platzeo.de/impressum">Impressum</a><a href="https://www.platzeo.de/datenschutz">Datenschutz</a></p>
   </div>
 </footer>
@@ -80,9 +80,9 @@ ${body}
 export const ASSET_VERSION = process.env.STATUS_RELEASE?.slice(0, 12) || "dev";
 
 const OVERALL_TEXT: Record<Overall, string> = {
-  up: "Alle Systeme laufen.",
-  degraded: "Einige Dienste sind eingeschränkt.",
-  down: "Es gibt eine Störung.",
+  up: "Alle Systeme sind in Betrieb.",
+  degraded: "Einzelne Dienste sind eingeschränkt.",
+  down: "Einzelne Dienste sind gestört.",
   maintenance: "Wartungsarbeiten laufen.",
   unknown: "Noch keine Messwerte.",
 };
@@ -147,7 +147,7 @@ export function overviewPage(model: PageModel): string {
   const body = html`<section class="hero hero-${model.overall}" aria-live="polite">
   <h1>${overallIcon(model.overall)}<span>${OVERALL_TEXT[model.overall]}</span></h1>
   ${detail ? html`<p class="hero-detail">${detail}</p>` : ""}
-  <p class="muted">${model.lastCheck ? `Zuletzt geprüft ${fmt.when(model.lastCheck, model.now)}.` : ""} Die Seite aktualisiert sich jede Minute.</p>
+  <p class="muted">${model.lastCheck ? `Letzte Prüfung ${fmt.when(model.lastCheck, model.now)}.` : ""} Die Seite aktualisiert sich jede Minute.</p>
 </section>
 
 ${model.activeNotices.length || model.upcomingNotices.length
@@ -170,7 +170,7 @@ ${model.groups.map(
 <section class="history" aria-labelledby="history">
   <div class="group-head">
     <h2 id="history">Vergangene Störungen</h2>
-    <p class="muted">Ausfälle der letzten 30 Tage, die die Prüfungen gefunden haben, und unsere Meldungen dazu.</p>
+    <p class="muted">Ausfälle und Meldungen der letzten 30 Tage.</p>
   </div>
   <div class="history-list">
   ${model.history.length ? model.history.map((e) => historyItem(e, names)) : html`<p>In den letzten 30 Tagen gab es keine Störungen.</p>`}
@@ -180,7 +180,7 @@ ${model.groups.map(
   return layout(
     {
       title: model.overall === "up" ? "Platzeo Systemstatus" : `${OVERALL_TEXT[model.overall]} Platzeo Systemstatus`,
-      description: "Ob platzeo.de, die Buchungsseiten, die API und der Mailversand gerade laufen, mit Antwortzeiten und Verfügbarkeit der letzten 90 Tage.",
+      description: "Aktueller Status von platzeo.de, den Buchungsseiten, der API und dem E-Mail-Versand mit Antwortzeiten und Verfügbarkeit der letzten 90 Tage.",
       path: "/",
       refreshSec: 60,
     },
@@ -209,8 +209,7 @@ function kindFacts(s: MonitorSummary, store: Store, now: number): Html {
     const avg = (k: keyof Phases) => average(phases.map((p) => p[k])) ?? 0;
     const remote = String(d.remoteAddress ?? "");
     return html`<section class="facts">
-  <h2>Wohin die Zeit geht</h2>
-  <p class="muted">Jede Prüfung baut eine neue Verbindung auf, wie bei einem Gast, der die Seite zum ersten Mal öffnet.</p>
+  <h2>Aufteilung der Antwortzeit</h2>
   ${phases.length ? phaseChart({ dns: avg("dns"), connect: avg("connect"), tls: avg("tls"), server: avg("server"), transfer: avg("transfer") }, phasesOf(d)) : html`<p class="muted">Noch keine Messwerte.</p>`}
   <dl class="figures">
     <div><dt>HTTP-Status</dt><dd>${d.code ?? "–"}</dd></div>
@@ -224,12 +223,12 @@ function kindFacts(s: MonitorSummary, store: Store, now: number): Html {
     const losses = day.map((c) => Number(c.detail.loss ?? 100));
     const jitter = average(day.map((c) => c.detail.mdev).filter((v): v is number => typeof v === "number"));
     return html`<section class="facts">
-  <h2>Leitung</h2>
+  <h2>Paketverlust und Laufzeit</h2>
   <dl class="figures">
     <div><dt>Paketverlust jetzt</dt><dd>${d.loss ?? "–"} %</dd></div>
     <div><dt>Paketverlust 24 h</dt><dd>${losses.length ? (average(losses)!).toLocaleString("de-DE", { maximumFractionDigits: 2 }) : "–"} %</dd></div>
     <div><dt>Schwankung (Jitter) 24 h</dt><dd>${fmt.ms(jitter)}</dd></div>
-    <div><dt>Schnellste / langsamste Antwort jetzt</dt><dd>${fmt.ms(d.min as number)} / ${fmt.ms(d.max as number)}</dd></div>
+    <div><dt>Minimum / Maximum jetzt</dt><dd>${fmt.ms(d.min as number)} / ${fmt.ms(d.max as number)}</dd></div>
   </dl>
 </section>`;
   }
@@ -242,9 +241,9 @@ function kindFacts(s: MonitorSummary, store: Store, now: number): Html {
     <div><dt>Ausgestellt von</dt><dd>${d.issuer || "–"}</dd></div>
     <div><dt>Namen im Zertifikat</dt><dd>${d.names ?? "–"}</dd></div>
     <div><dt>Protokoll</dt><dd>${d.protocol ?? "–"}</dd></div>
-    ${d.greeting ? html`<div><dt>Begrüßung des Servers</dt><dd class="mono">${String(d.greeting).slice(0, 60)}</dd></div>` : ""}
+    ${d.greeting ? html`<div><dt>Serverbegrüßung</dt><dd class="mono">${String(d.greeting).slice(0, 60)}</dd></div>` : ""}
   </dl>
-  <p class="muted">Let's-Encrypt-Zertifikate gelten 90 Tage und werden etwa 30 Tage vor Ablauf erneuert. Unter 21 Tagen Restlaufzeit ist die Erneuerung ausgeblieben, unter 7 Tagen werten wir das als Störung.</p>
+  <p class="muted">Let's-Encrypt-Zertifikate gelten 90 Tage und werden etwa 30 Tage vor Ablauf erneuert. Unter 21 Tagen Restlaufzeit gilt das Zertifikat als eingeschränkt, unter 7 Tagen als gestört.</p>
 </section>`;
   }
   const answers = (d.answers ?? []) as { server: string; name: string; type: string; answers: string[]; ms: number | null; error: string | null }[];
@@ -284,15 +283,15 @@ export function monitorPage(s: MonitorSummary, store: Store, range: Range, now =
 <section class="hero hero-${s.status}">
   <h1>${statusIcon(s.status, 32)}<span>${m.name}</span></h1>
   <p class="hero-detail">${STATUS_LABEL[s.status]}${s.since ? ` seit ${fmt.when(s.since, now).replace(/^(um|am) /, "")}` : ""}.${s.message ? ` ${s.message}` : ""}</p>
-  <p class="muted">${m.description}</p>
-  <p class="muted">${KIND_LABEL[m.kind]} an <span class="mono">${m.target}</span>, ${fmt.interval(m.intervalSec)}.${s.lastTs ? ` Zuletzt ${fmt.when(s.lastTs, now)}.` : ""}</p>
+  ${m.description ? html`<p class="muted">${m.description}</p>` : ""}
+  <p class="muted">${KIND_LABEL[m.kind]} <span class="mono">${m.target}</span>, ${fmt.interval(m.intervalSec)}.${s.lastTs ? ` Letzte Prüfung ${fmt.when(s.lastTs, now)}.` : ""}</p>
 </section>
 
 <dl class="figures figures-lead">
   <div><dt>${LATENCY_LABEL[m.kind]} jetzt</dt><dd>${fmt.ms(s.latency)}</dd></div>
-  <div><dt>Mittel 24 h</dt><dd>${fmt.ms(average(dayLatencies))}</dd></div>
-  <div><dt>95 % schneller als</dt><dd>${fmt.ms(p95(dayLatencies))}</dd></div>
-  <div><dt>Verfügbar 24 h</dt><dd>${fmt.pct(s.uptime.h24)}</dd></div>
+  <div><dt>Mittelwert 24 h</dt><dd>${fmt.ms(average(dayLatencies))}</dd></div>
+  <div><dt>95. Perzentil 24 h</dt><dd>${fmt.ms(p95(dayLatencies))}</dd></div>
+  <div><dt>Verfügbarkeit 24 h</dt><dd>${fmt.pct(s.uptime.h24)}</dd></div>
   <div><dt>7 Tage</dt><dd>${fmt.pct(s.uptime.d7)}</dd></div>
   <div><dt>30 Tage</dt><dd>${fmt.pct(s.uptime.d30)}</dd></div>
   <div><dt>90 Tage</dt><dd>${fmt.pct(s.uptime.d90)}</dd></div>
@@ -300,7 +299,7 @@ export function monitorPage(s: MonitorSummary, store: Store, range: Range, now =
 
 <section class="chart-section">
   <div class="chart-head">
-    <h2>${LATENCY_LABEL[m.kind]}${band ? ", Stundenmittel mit schnellster und langsamster Messung" : ""}</h2>
+    <h2>${LATENCY_LABEL[m.kind]}${band ? " (Stundenmittel mit Minimum und Maximum)" : ""}</h2>
     <nav class="ranges" aria-label="Zeitraum">${(Object.keys(RANGES) as Range[]).map((r) =>
       r === range ? html`<span aria-current="true">${RANGES[r].label}</span>` : html`<a href="/check/${m.id}?range=${r}">${RANGES[r].label}</a>`,
     )}</nav>
@@ -321,7 +320,7 @@ ${kindFacts(s, store, now)}
 <section>
   <h2>Letzte Prüfungen</h2>
   <div class="table-wrap"><table class="checks">
-    <thead><tr><th scope="col">Zeit</th><th scope="col">Ergebnis</th><th scope="col" class="num">${LATENCY_LABEL[m.kind]}</th><th scope="col">Hinweis</th></tr></thead>
+    <thead><tr><th scope="col">Zeit</th><th scope="col">Ergebnis</th><th scope="col" class="num">${LATENCY_LABEL[m.kind]}</th><th scope="col">Meldung</th></tr></thead>
     <tbody>${recent.map(
       (c) => html`<tr><td class="num-left">${fmt.timeSec(c.ts)}</td><td>${statusWord(c.status)}</td><td class="num">${fmt.ms(c.latency)}</td><td>${c.message}</td></tr>`,
     )}</tbody>
@@ -332,7 +331,7 @@ ${kindFacts(s, store, now)}
   <h2>Ausfälle der letzten 90 Tage</h2>
   ${incidents.length
     ? html`<div class="table-wrap"><table>
-    <thead><tr><th scope="col">Beginn</th><th scope="col">Dauer</th><th scope="col">Ursache laut Prüfung</th></tr></thead>
+    <thead><tr><th scope="col">Beginn</th><th scope="col">Dauer</th><th scope="col">Meldung</th></tr></thead>
     <tbody>${incidents.map(
       (i) => html`<tr><td>${fmt.date(i.started)}, ${fmt.time(i.started)} Uhr</td><td>${i.ended ? fmt.duration((i.ended - i.started) / 1000) : "dauert an"}</td><td>${i.message}</td></tr>`,
     )}</tbody>
@@ -343,7 +342,7 @@ ${kindFacts(s, store, now)}
   return layout(
     {
       title: `${m.name}: ${STATUS_LABEL[s.status]} · Platzeo Systemstatus`,
-      description: `${m.description} Antwortzeiten und Verfügbarkeit der letzten 90 Tage.`,
+      description: `${m.description ? `${m.description} ` : ""}Antwortzeiten und Verfügbarkeit der letzten 90 Tage.`,
       path: `/check/${m.id}`,
       refreshSec: 60,
     },

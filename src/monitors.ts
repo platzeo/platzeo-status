@@ -170,6 +170,22 @@ export function buildMonitors(env: NodeJS.ProcessEnv = process.env): Monitor[] {
       intervalSec: 120,
       run: () => httpProbe({ url: "https://www.platzeo.de/login", expectStatus: [200], slowMs: 1500, validate: hasHtml(/<form|<input/i, "das Anmeldeformular") }),
     },
+    {
+      id: "support",
+      name: "Support-System",
+      group: "web",
+      kind: "http",
+      target: "https://support.platzeo.de/",
+      description: "Lädt das Support-System (Zammad) mit dem Platzeo-Design.",
+      intervalSec: 300,
+      run: () =>
+        httpProbe({
+          url: "https://support.platzeo.de/",
+          expectStatus: [200],
+          slowMs: 2000,
+          validate: hasHtml(/\/assets\/platzeo\/theme\.css/, "das Platzeo-Design"),
+        }),
+    },
 
     // Schnittstellen
     {
@@ -336,6 +352,16 @@ export function buildMonitors(env: NodeJS.ProcessEnv = process.env): Monitor[] {
       description: "Prüft das Zertifikat der Hauptseite: gültig, vertrauenswürdig und mehr als drei Wochen Restlaufzeit.",
       intervalSec: 900,
       run: () => tlsProbe({ host: "www.platzeo.de", port: 443, warnDays: 21, failDays: 7, slowMs: 1000 }),
+    },
+    {
+      id: "cert-support",
+      name: "Zertifikat von support.platzeo.de",
+      group: "network",
+      kind: "tls",
+      target: "support.platzeo.de:443",
+      description: "Prüft das Zertifikat des Support-Systems: gültig, vertrauenswürdig und mehr als drei Wochen Restlaufzeit.",
+      intervalSec: 900,
+      run: () => tlsProbe({ host: "support.platzeo.de", port: 443, warnDays: 21, failDays: 7, slowMs: 1000 }),
     },
   ];
 

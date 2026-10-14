@@ -175,12 +175,14 @@ export function buildMonitors(env: NodeJS.ProcessEnv = process.env): Monitor[] {
       name: "Support-System",
       group: "web",
       kind: "http",
-      target: "https://support.platzeo.de/",
+      target: "https://support.platzeo.de/?login=password",
+      // "/" sends a browser on to the sign-in with the Platzeo account (302);
+      // this address skips that and loads Zammad itself.
       description: "Lädt das Support-System (Zammad) mit dem Platzeo-Design.",
       intervalSec: 300,
       run: () =>
         httpProbe({
-          url: "https://support.platzeo.de/",
+          url: "https://support.platzeo.de/?login=password",
           expectStatus: [200],
           slowMs: 2000,
           validate: hasHtml(/\/assets\/platzeo\/theme\.css/, "das Platzeo-Design"),

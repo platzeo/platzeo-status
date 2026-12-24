@@ -21,6 +21,8 @@ All checks are in `src/monitors.ts`. Each one has a kind:
   the login page, the public API (expects 401), OAuth discovery, and the MCP
   server (expects 401 pointing at OAuth). Each request opens a fresh
   connection and records DNS, connect, TLS, server and transfer time.
+- **Jobs** (only with `STATUS_MONITOR_SECRET`): `/api/health/jobs` of the app,
+  which answers 503 when a cron job is late or a queue is stuck.
 - **Ping**: the web server over IPv4 and IPv6, and the mail server. Five
   packets; round trip, jitter and loss.
 - **DNS**: asks the three INWX name servers directly for the platzeo.de

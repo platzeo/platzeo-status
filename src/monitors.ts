@@ -395,5 +395,32 @@ export function buildMonitors(env: NodeJS.ProcessEnv = process.env): Monitor[] {
         }),
     });
   }
+  // Erinnerungen, Mailversand, Abrechnung und Aufräumen laufen als Cron-Jobs in
+  // der App. Bleibt einer stehen, merkt das sonst niemand.
+  const monitorSecret = env.STATUS_MONITOR_SECRET;
+  if (monitorSecret) {
+    monitors.push({
+      id: "app-jobs",
+      name: "Automatische Aufgaben",
+      group: "mail",
+      kind: "http",
+      target: "https://www.platzeo.de/api/health/jobs",
+      description: "Erinnerungen, Versand wartender Nachrichten und nächtliche Aufgaben.",
+      intervalSec: 120,
+      run: () =>
+        httpProbe({
+          url: "https://www.platzeo.de/api/health/jobs",
+          headers: { authorization: `Bearer ${monitorSecret}` },
+          expectStatus: [200, 503],
+          slowMs: 1500,
+          validate: (res) => {
+            const health = json(res.body) as { ok?: unknown; problems?: string[] } | null;
+            if (health?.ok === true) return null;
+            return `Steht oder hängt: ${health?.problems?.join(", ") || "unbekannt"}.`;
+          },
+        }),
+    });
+  }
+
   return monitors;
 }

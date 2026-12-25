@@ -96,3 +96,7 @@ STATUS_ALERT_TO=...
 # optional: POST JSON ({"content": ...}, Discord-compatible) on every alert
 STATUS_ALERT_WEBHOOK=https://...
 ```
+
+## Licence
+
+[AGPL-3.0](LICENSE). The name and logo of platzeo are not part of it.
